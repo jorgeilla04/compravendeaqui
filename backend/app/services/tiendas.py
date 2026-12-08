@@ -14,7 +14,7 @@ from typing import Any
 from urllib.parse import quote
 
 from fastapi import HTTPException, UploadFile, status
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -433,57 +433,95 @@ class MejorPrecio:
     desde: bool
 
 
-def mejores_precios(
-    db: Session, tienda: Tienda, productos: list[ProductoPrecio]
-) -> dict[uuid.UUID, MejorPrecio]:
-    """Por producto: el mismo artículo (mismo código) más barato en otra
-    tienda activa del sitio, para recomendarlo como hace un marketplace."""
-    mios = {pp.producto.id: (codigos(pp.producto), pp.precio_desde) for pp in productos}
-    buscados = set().union(*(c for c, _ in mios.values())) if mios else set()
+# Tope de códigos y de filas por consulta: la recomendación nunca recorre
+# todo el catálogo del sitio (los endpoints que la usan son públicos).
+MAX_CODIGOS = 300
+MAX_OFERTAS = 1000
+
+
+@dataclass
+class Oferta:
+    tienda_id: uuid.UUID
+    codigos: set[str]
+    mejor: MejorPrecio
+
+
+def ofertas_por_codigo(db: Session, buscados: set[str]) -> list[Oferta]:
+    """Productos a la venta en tiendas activas que llevan alguno de esos
+    códigos, con su precio más económico. Filtra en la base por código."""
+    buscados = set(sorted(buscados)[:MAX_CODIGOS])
     if not buscados:
-        return {}
+        return []
+    texto = or_(
+        *(Producto.nombre.contains(c, autoescape=True) for c in buscados),
+        *(Producto.descripcion.contains(c, autoescape=True) for c in buscados),
+    )
     filas = db.execute(
         select(Producto, PrecioGrupo, Grupo, Tienda)
         .join(PrecioGrupo, PrecioGrupo.producto_id == Producto.id)
         .join(Grupo, Grupo.id == PrecioGrupo.grupo_id)
         .join(Tienda, Tienda.id == Producto.tienda_id)
         .where(
-            Tienda.id != tienda.id,
             Tienda.activo.is_(True),
             Grupo.activo.is_(True),
             Producto.activo.is_(True),
             PrecioGrupo.disponible.is_(True),
+            texto,
         )
+        .limit(MAX_OFERTAS)
     ).all()
-    por_codigo: dict[str, MejorPrecio] = {}
-    for producto, fila, grupo, otra in filas:
+    ofertas = []
+    for producto, fila, grupo, tienda in filas:
         propios = codigos(producto) & buscados
-        if not propios:
-            continue
         pp = ProductoPrecio(
             producto,
             fila.precio if fila.precio is not None else producto.precio_base,
             None,
         )
         precio = pp.precio_desde
-        if precio is None:
+        if not propios or precio is None:
             continue
-        oferta = MejorPrecio(
-            tienda=otra.nombre,
-            precio=precio,
-            url=f"/tiendas/{otra.slug}/{grupo.slug}#producto-{producto.slug}",
-            desde=len(set(pp.precios_talle.values())) > 1,
+        ofertas.append(
+            Oferta(
+                tienda.id,
+                propios,
+                MejorPrecio(
+                    tienda=tienda.nombre,
+                    precio=precio,
+                    url=f"/tiendas/{tienda.slug}/{grupo.slug}#producto-{producto.slug}",
+                    desde=len(set(pp.precios_talle.values())) > 1,
+                ),
+            )
         )
-        for codigo in propios:
+    return ofertas
+
+
+def mejores_precios(
+    db: Session,
+    tienda: Tienda,
+    productos: list[ProductoPrecio],
+    ofertas: list[Oferta] | None = None,
+) -> dict[uuid.UUID, MejorPrecio]:
+    """Por producto: el mismo artículo (mismo código) más barato en otra
+    tienda activa del sitio, para recomendarlo como hace un marketplace.
+    `ofertas` ya consultadas se reusan (el buscador consulta una sola vez)."""
+    mios = {pp.producto.id: (codigos(pp.producto), pp.precio_desde) for pp in productos}
+    if ofertas is None:
+        ofertas = ofertas_por_codigo(db, set().union(*(c for c, _ in mios.values())))
+    por_codigo: dict[str, MejorPrecio] = {}
+    for oferta in ofertas:
+        if oferta.tienda_id == tienda.id:
+            continue
+        for codigo in oferta.codigos:
             actual = por_codigo.get(codigo)
-            if actual is None or oferta.precio < actual.precio:
-                por_codigo[codigo] = oferta
+            if actual is None or oferta.mejor.precio < actual.precio:
+                por_codigo[codigo] = oferta.mejor
     result = {}
     for producto_id, (cods, precio) in mios.items():
-        ofertas = [por_codigo[c] for c in cods if c in por_codigo]
-        if precio is None or not ofertas:
+        candidatas = [por_codigo[c] for c in cods if c in por_codigo]
+        if precio is None or not candidatas:
             continue
-        mejor = min(ofertas, key=lambda o: o.precio)
+        mejor = min(candidatas, key=lambda o: o.precio)
         if mejor.precio < precio:
             result[producto_id] = mejor
     return result
