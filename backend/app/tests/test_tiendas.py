@@ -1572,3 +1572,40 @@ def test_script_avisos_a_tienda(
     assert [a["status"] for a in mios] == ["draft"]
     # El dueño de los avisos queda como encargado de la tienda.
     assert [t["slug"] for t in seller.get(ADMIN).json()] == ["kanji"]
+
+
+def test_express_proximamente_se_muestra_pero_no_se_puede_elegir(
+    admin: TestClient,
+    client: TestClient,
+    colegio: dict[str, Any],
+    make_user: MakeUser,
+    db: Any,
+) -> None:
+    virginia, email = _admin_of(make_user, db, role="user")
+    admin.post(f"{ADMIN}/uniformes/encargados", json={"email": email})
+    actual = virginia.get(f"{ADMIN}/uniformes/catalogo").json()["tienda"]
+    nueva = {
+        **actual,
+        "envio_demora": "5 días hábiles",
+        "express_habilitado": False,
+        "express_proximamente": True,
+        "express_demora": "48 hs",
+    }
+    nueva.pop("slug")
+    ok = virginia.put(f"{ADMIN}/uniformes", json=nueva)
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["express_proximamente"] is True
+    publica = client.get(f"{API}/uniformes").json()
+    assert "express" not in publica["entregas"]
+    assert (publica["express_proximamente"], publica["express_demora"]) == (
+        True,
+        "48 hs",
+    )
+    body = pedido_body(colegio["slug"], entrega="express", modalidad_pago="sena")
+    assert client.post(f"{API}/uniformes/pedidos", json=body).status_code == 422
+
+    # Con el express habilitado, ya no es "Próximamente".
+    virginia.put(f"{ADMIN}/uniformes", json={**nueva, "express_habilitado": True})
+    publica = client.get(f"{API}/uniformes").json()
+    assert "express" in publica["entregas"]
+    assert publica["express_proximamente"] is False

@@ -52,6 +52,11 @@ def tienda_out(db: Session, tienda: Tienda) -> TiendaOut:
         express_recargo_pct=tienda.express_recargo_pct,
         express_monto=tienda.express_monto,
         express_demora=tienda.express_demora,
+        express_proximamente=bool(
+            tienda.express_proximamente
+            and not tienda.express_habilitado
+            and tienda.envio_habilitado
+        ),
         stock_demora=tienda.stock_demora,
         retiro_direccion=tienda.retiro_direccion if tienda.retiro_habilitado else None,
         sena_pct=tienda.sena_pct,

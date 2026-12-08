@@ -33,6 +33,7 @@ import { condiciones } from "@/lib/tiendas/condiciones";
 import { cotizar, pesosLabel } from "@/lib/tiendas/cotizar";
 import type {
   CatalogoAdmin,
+  Entrega,
   GrupoDetalle,
   Pedido,
   PedidoAdmin,
@@ -440,6 +441,31 @@ describe("catálogo", () => {
     mockApi({ "GET /tiendas": () => ({ status: 500, json: { detail: "x" } }) });
     render(await TiendasPage());
     expect(screen.getByText(/No pudimos cargar las tiendas/)).toBeVisible();
+  });
+});
+
+describe("express próximamente", () => {
+  const proximamente = {
+    ...uniformes,
+    entregas: ["estandar"] as Entrega[],
+    envio_demora: "5 días hábiles",
+    express_demora: "48 hs",
+    express_proximamente: true,
+  };
+
+  it("se ve en el carrito pero no se puede elegir", async () => {
+    withCart(<Checkout tienda={proximamente} />, [remera]);
+    const express = await screen.findByRole("radio", {
+      name: /Express 48 hs · Próximamente/,
+    });
+    expect(express).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: /A domicilio 5 días hábiles/ }),
+    ).toBeChecked();
+    expect(condiciones(proximamente)).toContain(
+      "Próximamente habilitaremos el envío express en 48 hs.",
+    );
+    expect(condiciones(uniformes).join(" ")).not.toMatch(/Próximamente/);
   });
 });
 
@@ -859,6 +885,7 @@ describe("administración de tiendas", () => {
     express_recargo_pct: 20,
     express_monto: "0.00",
     express_demora: "24 hs",
+    express_proximamente: false,
     retiro_habilitado: false,
     retiro_direccion: null,
     sena_habilitada: true,

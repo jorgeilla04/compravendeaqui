@@ -64,6 +64,8 @@ class Tienda(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     express_recargo_pct: Mapped[int] = mapped_column(Integer, default=0)
     express_monto: Mapped[Decimal] = mapped_column(MONEY)
     express_demora: Mapped[str] = mapped_column(String(40))  # "24 hs"
+    # Sin express habilitado, se muestra igual como "Próximamente".
+    express_proximamente: Mapped[bool] = mapped_column(Boolean, default=False)
     # Demora de los productos marcados en stock (None = la tienda no distingue
     # stock y todo sale en envio_demora).
     stock_demora: Mapped[str | None] = mapped_column(String(40))

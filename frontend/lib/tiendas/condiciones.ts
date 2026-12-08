@@ -23,6 +23,10 @@ export function condiciones(tienda: Tienda): string[] {
   }
   if (tienda.entregas.includes("express")) {
     items.push(`Express en ${tienda.express_demora}.`);
+  } else if (tienda.express_proximamente) {
+    items.push(
+      `Próximamente habilitaremos el envío express en ${tienda.express_demora}.`,
+    );
   }
   if (tienda.entregas.includes("retiro") && tienda.retiro_direccion) {
     items.push(`Retiro sin cargo en ${tienda.retiro_direccion}.`);

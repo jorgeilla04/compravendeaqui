@@ -113,6 +113,7 @@ function Option({
   onChange,
   title,
   detail,
+  disabled = false,
 }: {
   name: string;
   value: string;
@@ -120,14 +121,17 @@ function Option({
   onChange: () => void;
   title: string;
   detail: string;
+  disabled?: boolean;
 }) {
   return (
     <label
       className={cn(
-        "flex min-h-14 cursor-pointer items-start gap-3 rounded-input border bg-card p-3 transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-        checked
-          ? "bg-primary/5 border-primary"
-          : "border-border hover:border-primary",
+        "flex min-h-14 items-start gap-3 rounded-input border bg-card p-3 transition-colors duration-200 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+        disabled
+          ? "cursor-not-allowed border-dashed border-border opacity-70"
+          : checked
+            ? "bg-primary/5 cursor-pointer border-primary"
+            : "cursor-pointer border-border hover:border-primary",
       )}
     >
       <input
@@ -136,6 +140,7 @@ function Option({
         value={value}
         checked={checked}
         onChange={onChange}
+        disabled={disabled}
         className="mt-1 size-5 shrink-0 accent-[var(--color-primary)] focus-visible:outline-none"
       />
       <span className="flex flex-col">
@@ -388,6 +393,17 @@ export function Checkout({ tienda }: { tienda: Tienda }) {
               )}
             />
           ))}
+          {tienda.express_proximamente ? (
+            <Option
+              name="entrega"
+              value="express"
+              checked={false}
+              onChange={() => undefined}
+              disabled
+              title={`Express ${tienda.express_demora} · Próximamente`}
+              detail="Muy pronto vas a poder elegirlo."
+            />
+          ) : null}
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
