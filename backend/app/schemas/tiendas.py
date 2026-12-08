@@ -134,6 +134,7 @@ class TiendaOut(TiendaResumenOut):
     express_recargo_pct: int
     express_monto: Monto
     express_demora: str
+    express_proximamente: bool = False
     stock_demora: str | None = None
     retiro_direccion: str | None
     sena_pct: int
@@ -315,6 +316,7 @@ class TiendaConfigBase(BaseModel):
     express_recargo_pct: int = Field(default=0, ge=0, le=200)
     express_monto: Monto = Field(default=Decimal(0), ge=0, le=1_000_000)
     express_demora: str = Field(default="24 hs", min_length=1, max_length=40)
+    express_proximamente: bool = False
     # Con demora de stock, cada producto se marca en stock (sale en esta
     # demora) o a pedido (sale en envio_demora). None = no se distingue.
     stock_demora: str | None = Field(default=None, max_length=40)

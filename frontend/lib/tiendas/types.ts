@@ -59,6 +59,8 @@ export interface TiendaReglas {
   express_recargo_pct: number;
   express_monto: string;
   express_demora: string;
+  /** Express todavía no disponible: se muestra como «Próximamente». */
+  express_proximamente?: boolean;
   /** Demora de los productos en stock (null: la tienda no distingue stock). */
   stock_demora?: string | null;
   retiro_direccion: string | null;
@@ -174,6 +176,7 @@ export interface TiendaConfig {
   express_recargo_pct: number;
   express_monto: string;
   express_demora: string;
+  express_proximamente: boolean;
   stock_demora?: string | null;
   retiro_habilitado: boolean;
   retiro_direccion: string | null;

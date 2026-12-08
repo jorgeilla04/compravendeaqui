@@ -266,7 +266,26 @@ export function ConfigAdmin({
                 {ejemploExpress(c)}
               </p>
             </>
-          ) : null}
+          ) : (
+            <>
+              <Toggle
+                id="express_proximamente"
+                label="Mostrarlo como «Próximamente»"
+                hint="Los clientes lo ven en el carrito, pero todavía no pueden elegirlo."
+                checked={c.express_proximamente}
+                onChange={(v) => set("express_proximamente", v)}
+              />
+              {c.express_proximamente ? (
+                <TextField
+                  id="express_demora"
+                  label="Demora que vas a ofrecer"
+                  hint="Ej.: 48 hs."
+                  value={c.express_demora}
+                  onChange={(e) => set("express_demora", e.target.value)}
+                />
+              ) : null}
+            </>
+          )}
         </Section>
       ) : null}
 
