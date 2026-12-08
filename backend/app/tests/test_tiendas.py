@@ -1658,3 +1658,11 @@ def test_recomienda_el_mismo_articulo_mas_barato_en_otra_tienda(
     }
     # En la tienda más barata no se recomienda nada.
     assert all(v is None for v in productos("tramontina", barato).values())
+
+    # El buscador también lo recomienda.
+    encontradas = {
+        e["tienda"]["slug"]: e["productos"]
+        for e in client.get(f"{API}/buscar", params={"q": "michigan"}).json()
+    }
+    assert encontradas["multi"][0]["mejor_precio"]["tienda"] == "Tramontina"
+    assert encontradas["tramontina"][0]["mejor_precio"] is None

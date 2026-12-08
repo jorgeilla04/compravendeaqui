@@ -87,4 +87,47 @@ describe("TiendasEncontradas", () => {
     expect(within(seccion).getByText(/Y 2 productos más/)).toBeVisible();
     expect(within(seccion).queryByText(/No está tu/)).toBeNull();
   });
+
+  it("recomienda el mismo producto más barato en otra tienda", () => {
+    render(
+      <TiendasEncontradas
+        q="michigan"
+        encontradas={[
+          {
+            tienda: {
+              slug: "oferta-multi-rubro",
+              nombre: "Oferta Multi Rubro",
+              descripcion: null,
+            },
+            grupo_label: "Rubro",
+            grupos: [],
+            total_grupos: 0,
+            productos: [
+              {
+                slug: "bateria-michigan",
+                nombre: "Batería Tramontina 27899/571 Michigan",
+                precio: "137999.00",
+                foto_url: null,
+                grupo: "ollas",
+                grupo_nombre: "Ollas",
+                mejor_precio: {
+                  tienda: "Tramontina",
+                  precio: "134100.00",
+                  url: "/tiendas/tramontina/baterias#producto-michigan",
+                  desde: false,
+                },
+              },
+            ],
+            total_productos: 1,
+          },
+        ]}
+      />,
+    );
+    const link = screen.getByRole("link", { name: /Más barato en Tramontina/ });
+    expect(link).toHaveAttribute(
+      "href",
+      "/tiendas/tramontina/baterias#producto-michigan",
+    );
+    expect(link).toHaveTextContent("$ 134.100");
+  });
 });
