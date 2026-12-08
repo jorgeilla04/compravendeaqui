@@ -1,4 +1,4 @@
-import { ArrowRight, Store } from "lucide-react";
+import { ArrowRight, Store, Tag } from "lucide-react";
 import Link from "next/link";
 
 import { GrupoCard } from "@/components/tiendas/grupo-card";
@@ -101,7 +101,7 @@ export function TiendasEncontradas({
           <>
             <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
               {productos.map((p) => (
-                <li key={p.slug}>
+                <li key={p.slug} className="flex flex-col gap-2">
                   <Link
                     href={`/tiendas/${tienda.slug}/${p.grupo}#producto-${p.slug}`}
                     className="flex h-full flex-col overflow-hidden rounded-card border border-border bg-background transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
@@ -126,6 +126,28 @@ export function TiendasEncontradas({
                       </span>
                     </div>
                   </Link>
+                  {p.mejor_precio ? (
+                    <Link
+                      href={p.mejor_precio.url}
+                      className="flex items-start gap-1.5 rounded-input border border-success bg-card px-2 py-1.5 text-meta transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Tag
+                        aria-hidden="true"
+                        className="mt-0.5 size-4 shrink-0 text-success"
+                      />
+                      <span>
+                        Más barato en{" "}
+                        <span className="font-semibold">
+                          {p.mejor_precio.tienda}
+                        </span>
+                        :{" "}
+                        <span className="font-semibold">
+                          {p.mejor_precio.desde ? "desde " : ""}
+                          {pesosLabel(p.mejor_precio.precio)}
+                        </span>
+                      </span>
+                    </Link>
+                  ) : null}
                 </li>
               ))}
             </ul>

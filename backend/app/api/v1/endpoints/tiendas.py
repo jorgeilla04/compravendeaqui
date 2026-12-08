@@ -100,6 +100,19 @@ def buscar(
     db: DbSession, q: str = Query(default="", max_length=100)
 ) -> list[TiendaBusquedaOut]:
     """Tiendas y grupos (colegios) que coinciden con la búsqueda del sitio."""
+    encontradas = service.buscar(db, q)
+    mejores = {
+        e.tienda.id: service.mejores_precios(
+            db,
+            e.tienda,
+            [
+                service.ProductoPrecio(p.producto, p.precio, p.foto_url)
+                for p in e.productos
+            ],
+        )
+        for e in encontradas
+        if e.productos
+    }
     return [
         TiendaBusquedaOut(
             tienda=TiendaResumenOut.model_validate(e.tienda),
@@ -114,12 +127,17 @@ def buscar(
                     foto_url=p.foto_url,
                     grupo=p.grupo.slug,
                     grupo_nombre=p.grupo.nombre,
+                    mejor_precio=(
+                        MejorPrecioOut(**vars(m))
+                        if (m := mejores.get(e.tienda.id, {}).get(p.producto.id))
+                        else None
+                    ),
                 )
                 for p in e.productos
             ],
             total_productos=e.total_productos,
         )
-        for e in service.buscar(db, q)
+        for e in encontradas
     ]
 
 

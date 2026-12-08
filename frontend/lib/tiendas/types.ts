@@ -46,6 +46,8 @@ export interface ProductoEncontrado {
   /** Slug del grupo (rubro) donde se vende. */
   grupo: string;
   grupo_nombre: string;
+  /** El mismo artículo más barato en otra tienda del sitio. */
+  mejor_precio?: MejorPrecio | null;
 }
 
 /** Config de cobro y entrega de la tienda (la usan el carrito y la cotización). */

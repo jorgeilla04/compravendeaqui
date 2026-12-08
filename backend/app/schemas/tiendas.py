@@ -97,6 +97,13 @@ class GrupoOut(BaseModel):
     logo_url: str | None
 
 
+class MejorPrecioOut(BaseModel):
+    tienda: str
+    precio: Monto
+    url: str
+    desde: bool = False
+
+
 class ProductoEncontradoOut(BaseModel):
     slug: str
     nombre: str
@@ -104,6 +111,8 @@ class ProductoEncontradoOut(BaseModel):
     foto_url: str | None
     grupo: str  # slug del grupo (rubro) donde se vende
     grupo_nombre: str
+    # El mismo artículo más barato en otra tienda del sitio.
+    mejor_precio: MejorPrecioOut | None = None
 
 
 class TiendaBusquedaOut(BaseModel):
@@ -172,13 +181,6 @@ class Medidas(BaseModel):
             if any(v is not None and not 0 < v <= 300 for v in fila.valores):
                 raise ValueError(f"Revisá las medidas del talle {fila.talle}")
         return self
-
-
-class MejorPrecioOut(BaseModel):
-    tienda: str
-    precio: Monto
-    url: str
-    desde: bool = False
 
 
 class ProductoOut(BaseModel):
