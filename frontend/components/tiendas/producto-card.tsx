@@ -1,6 +1,15 @@
 "use client";
 
-import { Check, Clock, MessageCircle, Minus, Plus, Truck } from "lucide-react";
+import {
+  ArrowRight,
+  Check,
+  Clock,
+  MessageCircle,
+  Minus,
+  Plus,
+  Tag,
+  Truck,
+} from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 
@@ -124,6 +133,32 @@ export function ProductoCard({
             {precioMostrado === null ? "Consultar" : pesosLabel(precioMostrado)}
           </span>
         </div>
+        {producto.mejor_precio ? (
+          <Link
+            href={producto.mejor_precio.url}
+            className="group flex items-center gap-2 rounded-input border border-success bg-card px-3 py-2 text-meta text-foreground transition-colors duration-200 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Tag aria-hidden="true" className="size-4 shrink-0 text-success" />
+            <span className="flex-1">
+              Más barato en{" "}
+              <span className="font-semibold">
+                {producto.mejor_precio.tienda}
+              </span>
+              :{" "}
+              <span className="font-semibold">
+                {producto.mejor_precio.desde ? "desde " : ""}
+                {pesosLabel(producto.mejor_precio.precio)}
+              </span>
+            </span>
+            <span className="flex items-center gap-1 font-semibold text-primary">
+              Ver
+              <ArrowRight
+                aria-hidden="true"
+                className="size-4 transition-transform duration-200 group-hover:translate-x-0.5"
+              />
+            </span>
+          </Link>
+        ) : null}
         {demoras ? (
           producto.en_stock ? (
             <p className="flex items-center gap-1.5 text-meta font-semibold text-success">

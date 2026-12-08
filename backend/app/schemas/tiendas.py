@@ -174,6 +174,13 @@ class Medidas(BaseModel):
         return self
 
 
+class MejorPrecioOut(BaseModel):
+    tienda: str
+    precio: Monto
+    url: str
+    desde: bool = False
+
+
 class ProductoOut(BaseModel):
     slug: str
     nombre: str
@@ -188,6 +195,8 @@ class ProductoOut(BaseModel):
     precios_talle: dict[str, Monto | None] = Field(default_factory=dict)
     precio_desde: Monto | None = None
     en_stock: bool = False
+    # El mismo artículo más barato en otra tienda del sitio.
+    mejor_precio: MejorPrecioOut | None = None
 
 
 class GrupoDetalleOut(GrupoOut):
