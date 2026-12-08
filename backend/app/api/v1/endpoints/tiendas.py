@@ -101,14 +101,27 @@ def buscar(
 ) -> list[TiendaBusquedaOut]:
     """Tiendas y grupos (colegios) que coinciden con la búsqueda del sitio."""
     encontradas = service.buscar(db, q)
+    # Una sola consulta de ofertas para todos los productos encontrados.
+    precios = {
+        e.tienda.id: [
+            service.ProductoPrecio(p.producto, p.precio, p.foto_url)
+            for p in e.productos
+        ]
+        for e in encontradas
+        if e.productos
+    }
+    ofertas = service.ofertas_por_codigo(
+        db,
+        {
+            c
+            for lista in precios.values()
+            for pp in lista
+            for c in service.codigos(pp.producto)
+        },
+    )
     mejores = {
         e.tienda.id: service.mejores_precios(
-            db,
-            e.tienda,
-            [
-                service.ProductoPrecio(p.producto, p.precio, p.foto_url)
-                for p in e.productos
-            ],
+            db, e.tienda, precios[e.tienda.id], ofertas
         )
         for e in encontradas
         if e.productos
