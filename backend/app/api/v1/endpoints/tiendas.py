@@ -17,6 +17,7 @@ from app.schemas.tiendas import (
     ConsultaTiendaIn,
     GrupoDetalleOut,
     GrupoOut,
+    MejorPrecioOut,
     PedidoCreadoOut,
     PedidoIn,
     PedidoItemOut,
@@ -218,11 +219,18 @@ def tienda(slug: str, db: DbSession) -> TiendaOut:
 def grupo(slug: str, grupo_slug: str, db: DbSession) -> GrupoDetalleOut:
     found_tienda = service.get_tienda(db, slug)
     found = service.get_grupo(db, found_tienda, grupo_slug)
+    productos = service.productos_de(db, found_tienda, found)
+    mejores = service.mejores_precios(db, found_tienda, productos)
     return GrupoDetalleOut(
         **GrupoOut.model_validate(found).model_dump(),
         fotos=found.fotos or [],
         productos=[
             ProductoOut(
+                mejor_precio=(
+                    MejorPrecioOut(**vars(mejores[pp.producto.id]))
+                    if pp.producto.id in mejores
+                    else None
+                ),
                 slug=pp.producto.slug,
                 nombre=pp.producto.nombre,
                 descripcion=pp.producto.descripcion,
@@ -235,7 +243,7 @@ def grupo(slug: str, grupo_slug: str, db: DbSession) -> GrupoDetalleOut:
                 precio_desde=pp.precio_desde,
                 en_stock=bool(found_tienda.stock_demora and pp.producto.en_stock),
             )
-            for pp in service.productos_de(db, found_tienda, found)
+            for pp in productos
         ],
     )
 

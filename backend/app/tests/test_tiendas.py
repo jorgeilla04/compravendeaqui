@@ -1609,3 +1609,52 @@ def test_express_proximamente_se_muestra_pero_no_se_puede_elegir(
     publica = client.get(f"{API}/uniformes").json()
     assert "express" in publica["entregas"]
     assert publica["express_proximamente"] is False
+
+
+def test_recomienda_el_mismo_articulo_mas_barato_en_otra_tienda(
+    admin: TestClient, client: TestClient
+) -> None:
+    def tienda(slug: str, precio: str) -> str:
+        assert (
+            admin.post(
+                ADMIN, json={**CATALOGO, "slug": slug, "nombre": slug.title()}
+            ).status_code
+            == 201
+        )
+        base = f"{ADMIN}/{slug}"
+        rubro = admin.post(
+            f"{base}/grupos", json={"nombre": "Baterías", "categoria": "Cocina"}
+        ).json()["slug"]
+        for nombre, valor in (
+            ("Batería Tramontina 27899/571 Michigan", precio),
+            ("Sartén sin código", "1000"),
+        ):
+            producto = admin.post(
+                f"{base}/productos", json={"nombre": nombre, "precio_base": valor}
+            ).json()
+            admin.put(
+                f"{base}/precios",
+                json={"grupo": rubro, "producto": producto["slug"], "disponible": True},
+            )
+        return rubro
+
+    caro = tienda("multi", "137999")
+    barato = tienda("tramontina", "134100")
+
+    def productos(slug: str, rubro: str) -> dict[str, Any]:
+        return {
+            p["nombre"]: p["mejor_precio"]
+            for p in client.get(f"{API}/{slug}/grupos/{rubro}").json()["productos"]
+        }
+
+    en_caro = productos("multi", caro)
+    assert en_caro["Sartén sin código"] is None
+    assert en_caro["Batería Tramontina 27899/571 Michigan"] == {
+        "tienda": "Tramontina",
+        "precio": "134100.00",
+        "url": f"/tiendas/tramontina/{barato}"
+        "#producto-bateria-tramontina-27899-571-michigan",
+        "desde": False,
+    }
+    # En la tienda más barata no se recomienda nada.
+    assert all(v is None for v in productos("tramontina", barato).values())

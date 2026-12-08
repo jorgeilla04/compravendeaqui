@@ -100,6 +100,16 @@ export interface Producto {
   precio_desde?: string | null;
   /** En stock: sale en stock_demora de la tienda. */
   en_stock?: boolean;
+  /** El mismo artículo más barato en otra tienda del sitio. */
+  mejor_precio?: MejorPrecio | null;
+}
+
+export interface MejorPrecio {
+  tienda: string;
+  precio: string;
+  url: string;
+  /** El precio es "desde" (varía según la opción). */
+  desde: boolean;
 }
 
 export interface GrupoDetalle extends Grupo {

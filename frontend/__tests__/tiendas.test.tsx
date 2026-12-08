@@ -469,6 +469,38 @@ describe("express próximamente", () => {
   });
 });
 
+describe("mejor precio en otra tienda", () => {
+  it("la tarjeta recomienda el mismo artículo más barato", () => {
+    const producto = {
+      ...detalle.productos[1],
+      slug: "michigan",
+      nombre: "Batería Tramontina 27899/571",
+      opciones: [],
+      mejor_precio: {
+        tienda: "Tramontina",
+        precio: "134100.00",
+        url: "/tiendas/tramontina/baterias#producto-michigan",
+        desde: false,
+      },
+    };
+    withCart(
+      <ul>
+        <ProductoCard
+          grupo={detalle}
+          producto={producto}
+          opcionLabel="Variante"
+        />
+      </ul>,
+    );
+    const link = screen.getByRole("link", { name: /Más barato en Tramontina/ });
+    expect(link).toHaveAttribute(
+      "href",
+      "/tiendas/tramontina/baterias#producto-michigan",
+    );
+    expect(link).toHaveTextContent("$ 134.100");
+  });
+});
+
 describe("tiendas con stock", () => {
   const conStock = {
     ...uniformes,

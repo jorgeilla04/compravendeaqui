@@ -416,6 +416,79 @@ def productos_de(db: Session, tienda: Tienda, grupo: Grupo) -> list[ProductoPrec
     return result
 
 
+# Código del fabricante en el nombre o la descripción (p. ej. "27899/571").
+CODIGO_RE = re.compile(r"(?<![\d/])\d{5}/\d{3}(?![\d/])")
+
+
+def codigos(producto: Producto) -> set[str]:
+    """Códigos de fabricante del producto: lo identifican entre tiendas."""
+    return set(CODIGO_RE.findall(f"{producto.nombre} {producto.descripcion or ''}"))
+
+
+@dataclass
+class MejorPrecio:
+    tienda: str
+    precio: Decimal
+    url: str
+    desde: bool
+
+
+def mejores_precios(
+    db: Session, tienda: Tienda, productos: list[ProductoPrecio]
+) -> dict[uuid.UUID, MejorPrecio]:
+    """Por producto: el mismo artículo (mismo código) más barato en otra
+    tienda activa del sitio, para recomendarlo como hace un marketplace."""
+    mios = {pp.producto.id: (codigos(pp.producto), pp.precio_desde) for pp in productos}
+    buscados = set().union(*(c for c, _ in mios.values())) if mios else set()
+    if not buscados:
+        return {}
+    filas = db.execute(
+        select(Producto, PrecioGrupo, Grupo, Tienda)
+        .join(PrecioGrupo, PrecioGrupo.producto_id == Producto.id)
+        .join(Grupo, Grupo.id == PrecioGrupo.grupo_id)
+        .join(Tienda, Tienda.id == Producto.tienda_id)
+        .where(
+            Tienda.id != tienda.id,
+            Tienda.activo.is_(True),
+            Grupo.activo.is_(True),
+            Producto.activo.is_(True),
+            PrecioGrupo.disponible.is_(True),
+        )
+    ).all()
+    por_codigo: dict[str, MejorPrecio] = {}
+    for producto, fila, grupo, otra in filas:
+        propios = codigos(producto) & buscados
+        if not propios:
+            continue
+        pp = ProductoPrecio(
+            producto,
+            fila.precio if fila.precio is not None else producto.precio_base,
+            None,
+        )
+        precio = pp.precio_desde
+        if precio is None:
+            continue
+        oferta = MejorPrecio(
+            tienda=otra.nombre,
+            precio=precio,
+            url=f"/tiendas/{otra.slug}/{grupo.slug}#producto-{producto.slug}",
+            desde=len(set(pp.precios_talle.values())) > 1,
+        )
+        for codigo in propios:
+            actual = por_codigo.get(codigo)
+            if actual is None or oferta.precio < actual.precio:
+                por_codigo[codigo] = oferta
+    result = {}
+    for producto_id, (cods, precio) in mios.items():
+        ofertas = [por_codigo[c] for c in cods if c in por_codigo]
+        if precio is None or not ofertas:
+            continue
+        mejor = min(ofertas, key=lambda o: o.precio)
+        if mejor.precio < precio:
+            result[producto_id] = mejor
+    return result
+
+
 MAX_FOTOS_GRUPO = 8
 
 
