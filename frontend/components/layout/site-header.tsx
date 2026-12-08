@@ -17,6 +17,7 @@ const ACCESOS = [
   { href: "/tiendas/uniformes", label: "Uniformes escolares" },
   { href: "/tiendas/kanji", label: "Tienda Kanji" },
   { href: "/tiendas/oferta-multi-rubro", label: "Oferta Multi Rubro" },
+  { href: "/tiendas/tramontina", label: "Tramontina" },
 ];
 
 /**
